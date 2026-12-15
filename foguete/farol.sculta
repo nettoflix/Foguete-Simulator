@@ -1,0 +1,8 @@
+# FAROL de baixo (fechado), virado para +X. No corpo: raio 0.6221, z=3.1236. Abrir 45 graus.
+# A origem e a dobradica (borda de cima).
+_bloco = extrude2d([(u*0.31623+n*0.94868, n*0.31623-u*0.94868) for (u,n) in [(0,-0.03),(0.2423,-0.2992),(0.385,0),(0.385,0.05),(0,0.05)]], -0.19, 0.19) | rot(90,0,0)
+_pele = revolve([(0,2),(0.75,2),(0.75,2.74),(0.6,3.19),(0.6,4),(0,4)], segs=64) | move(-0.6221,0,-3.1236)
+_caixa = _bloco | intersect(_pele) | cut(cyl(0.116, 0.08, segs=48) | rot(0,7.07,0) | move(-0.0279,0,-0.3467)) | smooth(angle=17) | mat("azul_claro", color=(0.08,0.4,0.78), metallic=0.75, roughness=0.32)
+_aro = torus(0.119, 0.011, segs=48, rings=12) | rot(0,7.07,0) | move(-0.0279,0,-0.3467) | smooth() | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+farol = _caixa | add(_aro)
+lente = cyl(0.118, 0.03, segs=48) | rot(0,7.07,0) | move(-0.0245,0,-0.3189) | smooth() | mat("lente", color=(1,0.9,0.7), metallic=0, roughness=0.2, emissive=(1,0.78,0.42))

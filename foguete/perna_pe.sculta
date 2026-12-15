@@ -1,0 +1,5 @@
+# PE da perna: haste que desliza para dentro da parte de cima (amortecedor). Metros, eixo Z para cima.
+# Mesma origem da perna (a dobradica). Para amortecer, deslizar ate 0.35 m na direcao (-0.6613, 0, 0.7501).
+_tubo = tube([(0.74,0,-0.84),(1.34,0,-1.52)], r=0.05) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_pe = cyl(0.3, 0.06, segs=32, at=(1.34,0,-1.59)) | add(cone(0.2, 0.08, 0.1, segs=32, at=(1.34,0,-1.52))) | smooth() | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+perna_pe = _tubo | add(_pe)

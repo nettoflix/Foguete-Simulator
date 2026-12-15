@@ -1,0 +1,9 @@
+# MOTOR do foguete (parte que inclina). Metros, eixo Z para cima.
+# A origem (0,0,0) e o centro da esfera da junta: basta girar o objeto.
+_dentro = [(0.12 + 0.32*sqrt(i/16), -0.2 - 0.7*i/16) for i in range(17)]
+_fora = [(0.155 + 0.32*sqrt((16-i)/16), -0.9 + 0.7*i/16) for i in range(17)]
+_sino = revolve([(0,-0.2)] + _dentro + _fora + [(0.155,-0.1),(0,-0.1)], segs=64)
+_aneis = torus(0.3687, 0.014, segs=64, rings=12, at=(0,0,-0.5)) | add(torus(0.4158, 0.014, segs=64, rings=12, at=(0,0,-0.65))) | add(torus(0.4552, 0.014, segs=64, rings=12, at=(0,0,-0.8))) | add(torus(0.472, 0.014, segs=64, rings=12, at=(0,0,-0.885))) | smooth() | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+_coletor = torus(0.28, 0.038, segs=64, rings=16, at=(0,0,-0.28)) | smooth() | mat("azul_escuro", color=(0.03,0.17,0.75), metallic=0.75, roughness=0.28)
+_junta = sphere(0.22, segs=48) | smooth() | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+motor = _sino | smooth() | mat("bronze", color=(0.42,0.2,0.09), metallic=0.95, roughness=0.34) | add(_junta) | add(_aneis) | add(_coletor)

@@ -1,0 +1,7 @@
+# PERNA de pouso, parte de cima (aberta). O pe que amortece esta em perna_pe.sculta, virada para +X. Metros, eixo Z para cima.
+# A origem e o eixo da dobradica. No corpo: raio 0.86, z=0.12. Girar ate 135 graus para recolher.
+_luva = tube([(0,0,0),(0.83,0,-0.942)], r=0.075) | smooth(angle=50) | mat("prata", color=(0.74,0.75,0.77), metallic=0.75, roughness=0.36)
+_haste = tube([(0,0.3,0),(0.74,0,-0.84)], r=0.04) | add(tube([(0,-0.3,0),(0.74,0,-0.84)], r=0.04)) | add(cyl(0.035, 0.7, segs=24, axis=y)) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_juntas = sphere(0.1, segs=24) | add(sphere(0.1, segs=24, at=(0.74,0,-0.84))) | add(sphere(0.06, segs=16, at=(0,0.3,0))) | add(sphere(0.06, segs=16, at=(0,-0.3,0))) | smooth() | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+_anel = tube([(0.79,0,-0.8966),(0.85,0,-0.9647)], r=0.088) | smooth(angle=50) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+perna = _luva | add(_haste) | add(_juntas) | add(_anel)
