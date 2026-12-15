@@ -1,0 +1,5 @@
+# ESCORA: as duas barras de apoio (um V) entre o corpo e a canela. Gerado por pernas.py. Perna aberta, virada para +X. Metros, eixo Z para cima.
+# A origem e a dobradica de baixo. No corpo: raio 0.97, z=0.15. Comprimento 1.1497 m.
+_barras = tube([(0.0000,0.3800,-0.0000),(0.8197,0.1000,-0.8062)], r=0.04, segs=24) | add(tube([(0.0000,-0.3800,-0.0000),(0.8197,-0.1000,-0.8062)], r=0.04, segs=24)) | add(cyl(0.035, 0.84, segs=24, axis=y)) | add(cyl(0.03, 0.28, segs=24, axis=y, at=(0.8197,0.0000,-0.8062))) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_juntas = sphere(0.06, segs=16, at=(0,0.38,0)) | add(sphere(0.06, segs=16, at=(0,-0.38,0))) | smooth() | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+escora = _barras | add(_juntas)

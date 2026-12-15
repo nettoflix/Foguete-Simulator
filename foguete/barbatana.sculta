@@ -5,5 +5,7 @@ _corte = [(0.1917 - 0.3417*cos(2*pi*i/24), -0.0653*sin(2*pi*i/24)) for i in rang
 _borda = [(0.286 - 0.276*cos(2*pi*i/24), -0.051*sin(2*pi*i/24)) for i in range(24)]
 _dentro = loft([(0.012, _raiz), (0.4, _corte)]) | smooth() | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
 _fora = loft([(0.4, _corte), (0.595, _borda)]) | smooth() | mat("azul_claro", color=(0.08,0.4,0.78), metallic=0.75, roughness=0.32)
-_eixo = tube([(-0.06,0,0),(0.06,0,0)], r=0.04) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
-barbatana = _dentro | add(_fora) | rot(0,90,0) | scale(0.5,0.5,0.5) | move(0.006,0,0) | add(_eixo)  # scale = tamanho da barbatana
+# Eixo que sai do corpo e cubo que segura a barbatana
+_eixo = tube([(-0.03,0,0),(0.1,0,0)], r=0.04) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_cubo = cyl(0.072, 0.041, segs=40, axis=x, at=(0.0745,0,0)) | smooth(angle=50) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+barbatana = _dentro | add(_fora) | rot(0,90,0) | scale(0.5,0.5,0.5) | move(0.084,0,0) | add(_eixo) | add(_cubo)  # scale = tamanho da barbatana

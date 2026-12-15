@@ -1,6 +1,6 @@
 # CORPO do foguete (parte fixa). Metros, eixo Z para cima.
 # A origem (0,0,0) e o ponto de giro do motor, na base do corpo.
-# Pernas, barbatanas e farois sao pecas separadas: perna, barbatana, farol e farol_cima.
+# Pecas separadas, que se mexem: motor, barbatana, perna_coxa, perna_canela, perna_pe e escora.
 
 # Bico: chanfro de raio 0.6 para 0.45 (z=6.1 a 6.55), cilindro ate z=7.25, degrau de 1.5 cm, cone reto e ponta com raio 0.08
 _ponta_bico = [(0.08*cos(0.1971 + i*0.17171), 9.02 + 0.08*sin(0.1971 + i*0.17171)) for i in range(8)]
@@ -18,16 +18,17 @@ _c7 = revolve([(0,8.64),(0.1577,8.64)] + _ponta_bico + [(0,9.1)], segs=64) | smo
 _escudo = pipe(0.62, 0.34, 0.06, segs=64, z0=-0.05) | smooth(angle=17) | mat("cinza_medio", color=(0.36,0.37,0.4), metallic=0.85, roughness=0.4)
 _casco = _c0 | add(_c1) | add(_c2) | add(_c3) | add(_c3b) | add(_c3c) | add(_c4) | add(_c5) | add(_c6) | add(_c7) | add(_escudo)
 
-# Buracos onde os farois se escondem: 5 no chanfro de baixo e 3 no de cima
-_nicho = extrude2d([(u*0.31623+n*0.94868, n*0.31623-u*0.94868) for (u,n) in [(-0.006,0.06),(-0.006,-0.05),(0.235,-0.32),(0.397,-0.32),(0.397,0.06)]], -0.198, 0.198) | rot(90,0,0) | move(0.6221,0,3.1236) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
-_nicho2 = extrude2d([(u*0.31623+n*0.94868, n*0.31623-u*0.94868) for (u,n) in [(-0.006,0.06),(-0.006,-0.05),(0.235,-0.32),(0.397,-0.32),(0.397,0.06)]], -0.158, 0.158) | rot(90,0,0) | move(0.4721,0,6.4836) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+# Suportes das dobradicas: coxa (raio 0.9, z=1.0) e escora (raio 0.97, z=0.15)
+_suporte_perna = box(0.23, 0.04, 0.13, at=(0.825,0.045,1.0)) | add(box(0.23, 0.04, 0.13, at=(0.825,-0.045,1.0))) | add(box(0.35, 0.04, 0.13, at=(0.835,0.29,0.15))) | add(box(0.35, 0.04, 0.13, at=(0.835,-0.29,0.15))) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
 
-# Suportes das dobradicas das pernas (eixo em raio 0.86, z=0.12)
-_suporte_perna = box(0.3, 0.05, 0.15, at=(0.76,0.22,0.12)) | add(box(0.3, 0.05, 0.15, at=(0.76,-0.22,0.12))) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+# Base de cada barbatana: mancal redondo de onde sai o eixo (raio 0.6, z=4.85)
+_mancal = cyl(0.1, 0.1, segs=40, axis=x, at=(0.567,0,0)) | smooth(angle=50) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+_base_barbatana = _mancal | move(0,0,4.85)
 
-# Corrimao: 2 aneis (raio 0.56) no cilindro de cima, presos por 10 suportes
-_suporte = tube([(0.42,0,7.18),(0.56,0,7.18)], r=0.018) | add(tube([(0.42,0,7.03),(0.56,0,7.03)], r=0.018)) | add(tube([(0.56,0,7.03),(0.56,0,7.18)], r=0.018))
-_corrimao = torus(0.56, 0.03, segs=64, rings=20, at=(0,0,7.18)) | add(torus(0.56, 0.03, segs=64, rings=20, at=(0,0,7.03))) | add(_suporte | radial(10)) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+# Corrimao: 2 aneis (raio 0.92) na parte grossa, logo acima dos joelhos das pernas recolhidas, presos por 10 suportes
+_suporte = tube([(0.72,0,2.58),(0.92,0,2.58)], r=0.02) | add(tube([(0.72,0,2.38),(0.92,0,2.38)], r=0.02)) | add(tube([(0.92,0,2.38),(0.92,0,2.58)], r=0.02))
+_suportes = _suporte | rot(0,0,12) | add(_suporte | rot(0,0,-12)) | radial(5)
+_corrimao = torus(0.92, 0.03, segs=96, rings=20, at=(0,0,2.58)) | add(torus(0.92, 0.03, segs=96, rings=20, at=(0,0,2.38))) | add(_suportes) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
 
 # CANOS (gerado por canos.py)
 _metal1 = tube([(0.7128,0.3632,0.8033),(0.7128,0.3632,0.8633)], r=0.044) | add(tube([(0.7128,0.3632,1.2867),(0.7128,0.3632,1.3467)], r=0.044)) | add(tube([(0.5945,0.5353,2.3487),(0.5945,0.5353,2.4087)], r=0.044)) | add(tube([(0.4830,0.4349,3.5190),(0.4830,0.4349,3.5790)], r=0.044)) | add(tube([(0.6326,0.3223,0.3500),(0.6789,0.3459,0.3500)], r=0.07)) | add(tube([(0.4162,0.3747,3.9000),(0.4548,0.4095,3.9000)], r=0.07)) | smooth() | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
@@ -43,8 +44,25 @@ _cano5 = tube([(0.4950,-0.4950,0.3500),(0.5339,-0.5339,0.3500),(0.5436,-0.5436,0
 canos = _cano1 | add(_cano2) | add(_cano3) | add(_cano4) | add(_cano5)
 # FIM CANOS
 
-corpo = _casco | cut(sphere(0.24, segs=48)) | cut(_nicho | radial(5)) | cut(_nicho2 | radial(3)) | add(_suporte_perna | radial(5)) | add(_corrimao)
+corpo = _casco | cut(sphere(0.24, segs=48)) | add(_suporte_perna | radial(5)) | add(_base_barbatana | radial(5)) | add(_corrimao)
 
 # Parafusos: 12 fileiras de 20 bolinhas junto das emendas (raio do casco, altura)
 _fileiras = [(0.75,0.67),(0.75,1.68),(0.75,2.39),(0.75,2.67),(0.6,3.26),(0.6,3.53),(0.6,4.29),(0.6,5.43),(0.6,5.58),(0.6,6.03),(0.45,6.62),(0.45,7.18)]
 parafusos = union([sphere(0.025, segs=8, rings=5, at=(r-0.007,0,z)) for (r,z) in _fileiras]) | radial(20) | rot(0,0,9) | smooth(angle=60) | mat("preto", color=(0.015,0.015,0.018), metallic=0.4, roughness=0.4)
+
+# Propulsores de manobra (giram o foguete no proprio eixo): 4 blocos com 2 bocais cada, no cilindro de cima. Para tirar, apague estas 4 linhas
+_bocal = revolve([(0,0),(0.02,0),(0.045,0.1),(0.037,0.1),(0.014,0.03),(0,0.03)], segs=24) | move(0,0,0.06)
+_bocais = _bocal | rot(90,0,0) | add(_bocal | rot(-90,0,0)) | smooth(angle=40) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_bloco = box(0.14, 0.15, 0.15, at=(-0.02,0,0)) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+propulsores = _bloco | add(_bocais) | move(0.51,0,6.83) | radial(4)
+
+# Escotilha redonda com vidro, entre duas barbatanas (angulo 36 graus, z=4.85)
+_porta = cyl(0.24, 0.16, segs=64, axis=x, at=(0.545,0,0)) | smooth(angle=40) | mat("cinza_medio", color=(0.36,0.37,0.4), metallic=0.85, roughness=0.4)
+_aro = torus(0.14, 0.022, segs=64, rings=16) | rot(0,90,0) | move(0.628,0,0) | smooth() | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_vidro = sphere(0.135, segs=48) | scale(0.25,1,1) | move(0.62,0,0) | smooth() | mat("vidro", color=(0.02,0.07,0.14), metallic=0.3, roughness=0.06)
+_rebites = sphere(0.014, segs=10, at=(0.625,0.2,0)) | add(sphere(0.014, segs=10, at=(0.625,-0.2,0))) | add(sphere(0.014, segs=10, at=(0.625,0,0.2))) | add(sphere(0.014, segs=10, at=(0.625,0,-0.2))) | add(sphere(0.014, segs=10, at=(0.625,0.1414,0.1414))) | add(sphere(0.014, segs=10, at=(0.625,-0.1414,0.1414))) | add(sphere(0.014, segs=10, at=(0.625,0.1414,-0.1414))) | add(sphere(0.014, segs=10, at=(0.625,-0.1414,-0.1414))) | smooth() | mat("preto", color=(0.015,0.015,0.018), metallic=0.4, roughness=0.4)
+escotilha = _porta | add(_aro) | add(_vidro) | add(_rebites) | move(0,0,4.85) | rot(0,0,36)
+
+# Luzes de sinalizacao: 3 vermelhas no chanfro de cima e 5 brancas no de baixo, acima das pernas
+luzes_vermelhas = sphere(0.035, segs=20, at=(0.53,0,6.32)) | radial(3) | rot(0,0,60) | smooth() | mat("luz_vermelha", color=(1,0.08,0.05), metallic=0, roughness=0.3, emissive=(1,0.05,0.03))
+luzes_brancas = sphere(0.035, segs=20, at=(0.68,0,2.965)) | radial(5) | smooth() | mat("luz_branca", color=(1,0.97,0.9), metallic=0, roughness=0.3, emissive=(1,0.95,0.85))

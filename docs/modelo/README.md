@@ -12,7 +12,7 @@ Modelo 6-DoF (corpo rígido de massa variável) para a fase final de um primeiro
 5. [Gravidade variável e rotação da Terra](#5-gravidade-variável-e-rotação-da-terra)
 6. [Atmosfera e aerodinâmica](#6-atmosfera-e-aerodinâmica)
 7. [Atitude: quatérnios, rotação, inércia e CG variáveis](#7-atitude-quatérnios-rotação-inércia-e-cg-variáveis)
-8. [Atuadores: TVC e grid fins](#8-atuadores-tvc-e-grid-fins)
+8. [Atuadores: TVC, grid fins e RCS](#8-atuadores-tvc-grid-fins-e-rcs)
 9. [Modelo completo e restrições do pouso](#9-modelo-completo-e-restrições-do-pouso)
 10. [Formulação do problema de guiagem ótima](#10-formulação-do-problema-de-guiagem-ótima)
 11. [Extensões do modelo (simplificações atuais)](#11-extensões-do-modelo-simplificações-atuais)
@@ -29,10 +29,11 @@ O modelo inclui:
 - gravidade dependente da posição (inverso do quadrado + J2) e os termos de Coriolis e centrífugo da rotação da Terra;
 - empuxo dependente da pressão ambiente;
 - atmosfera US Standard 1976, vento e aerodinâmica com força axial e normal;
-- atuadores: gimbal do motor (TVC) e grid fins, ambos de 1ª ordem com limites;
+- atuadores: gimbal do motor (TVC) e grid fins, ambos de 1ª ordem com limites, e propulsores de manobra (RCS) liga/desliga para o rolamento;
+- contato das pernas com o solo: mola, amortecedor e atrito em cada pé;
 - restrições do pouso e a formulação do problema de guiagem ótima.
 
-Ficam de fora o slosh do propelente, a flexibilidade da estrutura, o jet damping e o contato das pernas com o solo. A seção 11 descreve como incluir cada um.
+Ficam de fora o slosh do propelente, a flexibilidade da estrutura e o jet damping. A seção 11 descreve como incluir cada um.
 
 ## 2. Artigos de referência
 
@@ -172,12 +173,29 @@ Algumas letras mudam de significado pelo índice: $T$ é empuxo e $T_{atm}$ é t
 | $C_{N\delta}$ | Efetividade de controle das grid fins | 1/rad |
 | $x_{fins}$ | Posição das grid fins, medida da base | m |
 | $\mathbf F_{fin}$, $\mathbf M_{fin}$ | Força e momento das grid fins | N, N·m |
+| $u_{RCS}$ | Comando de rolamento do RCS: −1, 0 ou +1 | — |
+| $n_b$, $F_b$, $r_b$ | Bocais ligados por comando, empuxo de cada um e distância ao eixo | —, N, m |
+| $I_{sp,RCS}$ | Impulso específico do gás do RCS | s |
+| $\mathbf M_{RCS}$ | Momento do RCS | N·m |
+
+### Contato das pernas
+
+| Símbolo | Significado | Unidade |
+|---|---|---|
+| $n_p$ | Número de pernas | — |
+| $x_{pe}$, $r_{pe}$, $\varphi_i$ | Posição axial dos pés (medida da base, negativa: ficam abaixo dela), raio do círculo dos pés e ângulo da perna $i$ | m, m, rad |
+| $\mathbf p_i$, $\mathbf v_i$ | Vetor do CG ao pé $i$ (em B) e velocidade do pé (em L) | m, m/s |
+| $\delta_i$, $\delta_{curso}$ | Compressão da perna $i$ e curso máximo, na vertical | m |
+| $k$, $c$, $\zeta$ | Rigidez, amortecimento e fator de amortecimento de cada perna | N/m, N·s/m, — |
+| $\mu_c$, $v_\epsilon$ | Coeficiente de atrito pé–solo e velocidade de suavização do atrito | —, m/s |
+| $F_{n,i}$, $\mathbf F_i$ | Força normal e força total no pé $i$ (em L) | N |
+| $\mathbf F_{solo}$, $\mathbf M_{solo}$ | Força total do solo (em L) e momento em torno do CG (em B) | N, N·m |
 
 ### Restrições e guiagem
 
 | Símbolo | Significado | Unidade |
 |---|---|---|
-| $\mathbf x$, $\mathbf u$ | Vetor de estado (19) e vetor de controle (5) | — |
+| $\mathbf x$, $\mathbf u$ | Vetor de estado (19) e vetor de controle (6) | — |
 | $\gamma_{gs}$ | Ângulo do cone de aproximação (glideslope) | rad |
 | $\theta$, $\theta_{max}$ | Inclinação do eixo em relação à vertical e seu máximo | rad |
 | $\omega_{max}$ | Taxa angular máxima | rad/s |
@@ -195,7 +213,6 @@ Algumas letras mudam de significado pelo índice: $T$ é empuxo e $T_{atm}$ é t
 | $\mathbf a_{cmd}$, $a_{ref}$ | Aceleração comandada e desaceleração de referência | m/s² |
 | $v_{des}$, $h_{ign}$ | Velocidade vertical desejada e altitude de ignição | m/s, m |
 | $\eta_i$, $\omega_i$, $\zeta_i$, $\phi_i$ | Coordenada, frequência, amortecimento e forma do modo de flexão $i$ | —, rad/s, —, — |
-| $k$, $c$, $\delta$ | Rigidez, amortecimento e penetração do contato das pernas | N/m, N·s/m, m |
 
 ## 3. Referenciais, convenções e hipóteses
 
@@ -256,7 +273,7 @@ $$
 **Translação em L:**
 
 $$
-\dot{\mathbf r} = \mathbf v, \qquad \dot{\mathbf v} = \frac{1}{m}\,C_{I/B}\left(\mathbf T_B + \mathbf A_B + \mathbf F_{fin,B}\right) + \mathbf g(\mathbf r) - 2\,\boldsymbol\omega_E\times\mathbf v - \boldsymbol\omega_E\times(\boldsymbol\omega_E\times\mathbf R)
+\dot{\mathbf r} = \mathbf v, \qquad \dot{\mathbf v} = \frac{1}{m}\left[C_{I/B}\left(\mathbf T_B + \mathbf A_B + \mathbf F_{fin,B}\right) + \mathbf F_{solo}\right] + \mathbf g(\mathbf r) - 2\,\boldsymbol\omega_E\times\mathbf v - \boldsymbol\omega_E\times(\boldsymbol\omega_E\times\mathbf R)
 $$
 
 ## 5. Gravidade variável e rotação da Terra
@@ -343,13 +360,13 @@ $$
 **Dinâmica de rotação.** Forma completa para massa variável ($\mathbf r_e$ = vetor do CG à saída do bocal):
 
 $$
-J\dot{\boldsymbol\omega} + \dot J\boldsymbol\omega + \boldsymbol\omega\times J\boldsymbol\omega = \mathbf M_T + \mathbf M_A + \mathbf M_{fin} - \dot m_p\,\mathbf r_e\times(\boldsymbol\omega\times\mathbf r_e)
+J\dot{\boldsymbol\omega} + \dot J\boldsymbol\omega + \boldsymbol\omega\times J\boldsymbol\omega = \mathbf M_T + \mathbf M_A + \mathbf M_{fin} + \mathbf M_{RCS} + \mathbf M_{solo} - \dot m_p\,\mathbf r_e\times(\boldsymbol\omega\times\mathbf r_e)
 $$
 
 Forma quase-estática adotada [1, 6]:
 
 $$
-J(m)\,\dot{\boldsymbol\omega}_B = \mathbf M_T + \mathbf M_A + \mathbf M_{fin} - \boldsymbol\omega_B\times J(m)\,\boldsymbol\omega_B
+J(m)\,\dot{\boldsymbol\omega}_B = \mathbf M_T + \mathbf M_A + \mathbf M_{fin} + \mathbf M_{RCS} + \mathbf M_{solo} - \boldsymbol\omega_B\times J(m)\,\boldsymbol\omega_B
 $$
 
 **Momento do TVC:**
@@ -358,7 +375,7 @@ $$
 \mathbf M_T = (x_{gimbal}-x_{cg})\,\hat{\mathbf e}_1\times\mathbf T_B = \begin{bmatrix}0 & \ell_T\,T_z & -\ell_T\,T_y\end{bmatrix}^\mathsf{T}, \qquad \ell_T = x_{cg}-x_{gimbal}
 $$
 
-Um único motor com gimbal não gera momento de rolamento. O rolamento precisa de RCS ou das grid fins em modo diferencial.
+Um único motor com gimbal não gera momento de rolamento. O rolamento precisa de RCS ou das grid fins em modo diferencial. Este modelo usa o RCS (seção 8). As forças do solo, $\mathbf F_{solo}$ e $\mathbf M_{solo}$, estão na seção 9.
 
 **Propriedades de massa variáveis** (partes $i$: estrutura, motores, propelente; teorema dos eixos paralelos):
 
@@ -374,7 +391,7 @@ $$
 
 Como o propelente fica embaixo e vai sendo consumido, o CG sobe durante a queima. Com isso, $\ell_T$ aumenta e $x_{cp} - x_{cg}$ diminui.
 
-## 8. Atuadores: TVC e grid fins
+## 8. Atuadores: TVC, grid fins e RCS
 
 Gimbal ($\delta_1, \delta_2$), grid fins ($\delta_{f1}, \delta_{f2}$) e throttle ($\tau$) são de 1ª ordem com saturação de posição e de taxa [7]:
 
@@ -400,27 +417,80 @@ $$
 N_{liq} = N\,\frac{x_{fins}-x_{cp}}{x_{fins}-x_{cg}}
 $$
 
+**Propulsores de manobra (RCS).** São $n_b$ bocais de gás iguais, distribuídos em volta do corpo e soprando na tangente, todos no mesmo sentido de giro. As forças se cancelam e sobra só o momento em torno do eixo longitudinal. Eles não têm meio-termo, só ligam ou desligam:
+
+$$
+\mathbf M_{RCS} = \begin{bmatrix} n_b F_b r_b\,u_{RCS} & 0 & 0\end{bmatrix}^\mathsf{T}, \qquad u_{RCS}\in\{-1,0,+1\}, \qquad \dot m_{RCS} = \frac{n_b F_b}{I_{sp,RCS}\,g_0}\,\lvert u_{RCS}\rvert
+$$
+
+O RCS não é redundante com as grid fins. O momento das fins é proporcional a $\bar q$ e some perto do pouso, enquanto o do RCS não depende da velocidade. Além disso, $\delta_{f1}$ e $\delta_{f2}$ só geram arfagem e guinada. Em troca, o RCS é fraco e gasta gás.
+
+**Lei de controle do rolamento** (liga/desliga com zona morta), com $e_\phi$ o erro de ângulo (referência menos medido), $T_d$ o peso da velocidade angular e $\epsilon$ a zona morta:
+
+$$
+s = e_\phi - T_d\,\omega_x, \qquad u_{RCS} = \begin{cases}\operatorname{sign}(s) & \lvert s\rvert > \epsilon\\ 0 & \lvert s\rvert \le \epsilon\end{cases}
+$$
+
+O menor tempo para girar um ângulo $\Delta\phi$ partindo do repouso e terminando parado é $t = 2\sqrt{\Delta\phi\,J_A/(n_b F_b r_b)}$: metade acelerando e metade freando.
+
 ## 9. Modelo completo e restrições do pouso
 
 **Estado e controle:**
 
 $$
 \mathbf x = \left[\mathbf r^\mathsf{T}\ \mathbf v^\mathsf{T}\ \mathbf q^\mathsf{T}\ \boldsymbol\omega_B^\mathsf{T}\ m\ \delta_1\ \delta_2\ \tau\ \delta_{f1}\ \delta_{f2}\right]^\mathsf{T}\in\mathbb R^{19}, \qquad
-\mathbf u = \left[\tau_{cmd}\ \delta_{1,cmd}\ \delta_{2,cmd}\ \delta_{f1,cmd}\ \delta_{f2,cmd}\right]^\mathsf{T}
+\mathbf u = \left[\tau_{cmd}\ \delta_{1,cmd}\ \delta_{2,cmd}\ \delta_{f1,cmd}\ \delta_{f2,cmd}\ u_{RCS}\right]^\mathsf{T}
 $$
 
 **Sistema $\dot{\mathbf x} = f(\mathbf x, \mathbf u, t)$:**
 
 $$
 \begin{aligned}
-\dot m &= -\tau T_{vac}/(I_{sp,vac}\,g_0)\\
+\dot m &= -\tau T_{vac}/(I_{sp,vac}\,g_0) - n_b F_b\lvert u_{RCS}\rvert/(I_{sp,RCS}\,g_0)\\
 \dot{\mathbf r} &= \mathbf v\\
-\dot{\mathbf v} &= \tfrac1m C_{I/B}(\mathbf q)\big(\mathbf T_B(\tau,\delta,h) + \mathbf A_B(\mathbf v_{ar},h) + \mathbf F_{fin}(\bar q,\delta_f)\big) + \mathbf g(\mathbf r) - 2\boldsymbol\omega_E\times\mathbf v - \boldsymbol\omega_E\times(\boldsymbol\omega_E\times\mathbf R)\\
+\dot{\mathbf v} &= \tfrac1m \big[C_{I/B}(\mathbf q)\big(\mathbf T_B(\tau,\delta,h) + \mathbf A_B(\mathbf v_{ar},h) + \mathbf F_{fin}(\bar q,\delta_f)\big) + \mathbf F_{solo}\big] + \mathbf g(\mathbf r) - 2\boldsymbol\omega_E\times\mathbf v - \boldsymbol\omega_E\times(\boldsymbol\omega_E\times\mathbf R)\\
 \dot{\mathbf q} &= \tfrac12\Omega(\boldsymbol\omega_B)\mathbf q\\
-\dot{\boldsymbol\omega}_B &= J(m)^{-1}\big(\mathbf M_T + \mathbf M_A + \mathbf M_{fin} - \boldsymbol\omega_B\times J(m)\boldsymbol\omega_B\big)\\
+\dot{\boldsymbol\omega}_B &= J(m)^{-1}\big(\mathbf M_T + \mathbf M_A + \mathbf M_{fin} + \mathbf M_{RCS} + \mathbf M_{solo} - \boldsymbol\omega_B\times J(m)\boldsymbol\omega_B\big)\\
 \dot\delta,\ \dot\tau,\ \dot\delta_f &= \text{atuadores de 1ª ordem (seção 8)}
 \end{aligned}
 $$
+
+**Contato das pernas com o solo.** Cada pé é um ponto com mola, amortecedor e atrito. O solo é plano, em $r_x = 0$. A posição do pé $i$ em relação ao CG, a altura dele e a velocidade dele são
+
+$$
+\mathbf p_i = \begin{bmatrix} x_{pe}-x_{cg} & r_{pe}\cos\varphi_i & r_{pe}\sin\varphi_i\end{bmatrix}^\mathsf{T}, \quad \varphi_i = \frac{2\pi i}{n_p}, \qquad
+h_i = \hat{\mathbf e}_1^\mathsf{T}\left(\mathbf r + C_{I/B}\,\mathbf p_i\right), \qquad \mathbf v_i = \mathbf v + C_{I/B}\left(\boldsymbol\omega_B\times\mathbf p_i\right)
+$$
+
+A compressão é $\delta_i = \max(0, -h_i)$, com $\dot\delta_i = -v_{i,x}$. O solo só empurra, nunca puxa:
+
+$$
+F_{n,i} = \begin{cases}\max\!\left(0,\ k\,\delta_i + c\,\dot\delta_i\right) & \delta_i > 0\\ 0 & \delta_i = 0\end{cases}, \qquad
+\mathbf F_i = F_{n,i}\,\hat{\mathbf e}_1 - \mu_c F_{n,i}\,\frac{(0,\ v_{i,y},\ v_{i,z})}{\sqrt{v_{i,y}^2+v_{i,z}^2+v_\epsilon^2}}
+$$
+
+O termo $v_\epsilon$ suaviza o atrito de Coulomb quando o pé está quase parado. A soma das forças entra na translação e o momento entra na rotação:
+
+$$
+\mathbf F_{solo} = \sum_{i=1}^{n_p}\mathbf F_i, \qquad \mathbf M_{solo} = \sum_{i=1}^{n_p}\mathbf p_i\times\left(C_{B/I}\,\mathbf F_i\right)
+$$
+
+É o momento $\mathbf M_{solo}$ que endireita o foguete ou deixa ele tombar. O contato não cria estados novos.
+
+**Escolha de $k$ e $c$.** Com $\delta_0$ a compressão com o foguete parado:
+
+$$
+k = \frac{m\,g_0}{n_p\,\delta_0}, \qquad c = 2\zeta\sqrt{\frac{k\,m}{n_p}}, \qquad \delta_{pico} \le \delta_0 + \sqrt{\delta_0^2 + \frac{m\,v_{td}^2}{n_p\,k}} < \delta_{curso}
+$$
+
+O limite de $\delta_{pico}$ supõe toque na vertical, com todos os pés juntos, e despreza o amortecimento. Tocando com um pé só, a carga nele é bem maior.
+
+Cuidados na simulação:
+
+- o motor deve desligar no toque, senão o foguete volta a subir;
+- $\mathbf r$ é a posição do CG, então no toque $r_x = x_{cg} - x_{pe}$, e não zero;
+- se o contato for feito pelo motor de jogo, não somar também $\mathbf F_{solo}$ e $\mathbf M_{solo}$;
+- o contato e o RCS ficam fora da guiagem (seção 10), que termina no toque e não trata comando liga/desliga.
 
 **Restrições** (as seis primeiras são de [1]):
 
@@ -492,7 +562,6 @@ São simplificações do modelo, comuns na literatura de guiagem ([1] e [6] tamb
 | Slosh do propelente | Análogo mecânico: pêndulo ou massa-mola por tanque, acoplado ao corpo | 4 por tanque (2 ângulos + 2 velocidades) | Tanque parcialmente cheio e manobras, como no fim da queima |
 | Flexibilidade | Viga com os primeiros modos de flexão, cada um um oscilador amortecido $\ddot\eta_i + 2\zeta_i\omega_i\dot\eta_i + \omega_i^2\eta_i = \phi_i^\mathsf{T}\mathbf F$ | 2 por modo | Interação com o controle: o sensor "vê" a flexão e o TVC excita os modos |
 | Jet damping | Termo $-\dot m_p\,\mathbf r_e\times(\boldsymbol\omega\times\mathbf r_e)$ na equação de rotação (seção 7) | nenhum | Efeito pequeno, fácil de incluir |
-| Contato das pernas | Mola-amortecedor por pé com atrito de Coulomb: $F_n = k\,\delta + c\,\dot\delta$ para penetração $\delta > 0$ | nenhum | Tombamento e cargas no toque |
 
 **Implementação em motor de jogo (ex.: Godot).** O motor é bom para visualização 3D, colisão e contato das pernas e interação. Ele é fraco na física em si: integrador de baixa ordem, precisão simples na compilação padrão e nenhum tratamento nativo de massa variável, slosh ou flexão. A recomendação é integrar as equações deste documento no `_physics_process` (RK4) e usar o motor para desenhar e para o contato.
 
@@ -513,6 +582,14 @@ Valores de domínio público para um primeiro estágio tipo Falcon 9. Os coefici
 | Densidade média LOX/RP-1 | ≈ 1030 kg/m³ (O/F ≈ 2,36) | Estimativa |
 | Ângulo máximo do gimbal | ≈ 5–8° | Estimativa |
 | Deflexão máxima das grid fins | ≈ 20–25° | Estimativa |
+| RCS: bocais por comando, empuxo de cada um | 4 × ≈ 400 N | Estimativa |
+| RCS: distância dos bocais ao eixo | ≈ 1,8 m | Estimativa (raio do corpo) |
+| RCS: Isp do gás (nitrogênio frio) | ≈ 70 s | Estimativa |
+| Número de pernas | 5 | Desenho do projeto |
+| Posição dos pés: axial / raio do círculo | ≈ −3,7 m / 5,4 m | Desenho do projeto, ampliado 2,44 vezes |
+| Curso vertical das pernas | ≈ 0,75 m | Desenho do projeto, ampliado 2,44 vezes |
+| Rigidez / amortecimento por perna | ≈ 250 kN/m / 20 kN·s/m | Estimativa ($\delta_0$ = 0,2 m, $\zeta$ = 0,28, massa seca) |
+| Atrito pé–solo | ≈ 0,5 | Estimativa |
 
 Os dados públicos do Merlin 1D não são totalmente consistentes entre si (empuxo e Isp ao nível do mar e no vácuo não dão a mesma vazão). É melhor fixar $T_{vac}$ e $I_{sp,vac}$ e derivar o empuxo ao nível do mar pela contrapressão ($A_e \approx 1{,}34$ m²).
 

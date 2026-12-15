@@ -1,0 +1,5 @@
+# CANELA: tubo entre o joelho e o pe. Gerado por pernas.py. Perna aberta, virada para +X. Metros, eixo Z para cima.
+# A origem e o joelho (ponta da coxa).
+_tubo = tube([(0.0000,0.0000,-0.0000),(0.4487,0.0000,-0.8352)], r=0.07, segs=24) | smooth(angle=50) | mat("prata", color=(0.74,0.75,0.77), metallic=0.75, roughness=0.36)
+_juntas = cyl(0.09, 0.18, segs=24, axis=y, at=(0.0000,0.0000,-0.0000)) | add(sphere(0.115, segs=32, at=(0.3777,0.0000,-0.7031))) | add(tube([(0.4392,0.0000,-0.8176),(0.4913,0.0000,-0.9145)], r=0.088, segs=24)) | smooth(angle=50) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+perna_canela = _tubo | add(_juntas)

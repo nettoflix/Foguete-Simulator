@@ -1,0 +1,6 @@
+# COXA: duas barras entre a dobradica de cima e o joelho. Gerado por pernas.py. Perna aberta, virada para +X. Metros, eixo Z para cima.
+# A origem e a dobradica de cima. No corpo: raio 0.9, z=1.0. Comprimento 1.0819 m.
+_barras = tube([(0.0000,0.1450,-0.0000),(0.5120,0.1450,-0.9531)], r=0.045, segs=24) | add(tube([(0.0000,-0.1450,-0.0000),(0.5120,-0.1450,-0.9531)], r=0.045, segs=24)) | add(tube([(0.0946,-0.1450,-0.1762),(0.0946,0.1450,-0.1762)], r=0.03, segs=24)) | smooth(angle=50) | mat("prata", color=(0.74,0.75,0.77), metallic=0.75, roughness=0.36)
+_eixos = cyl(0.035, 0.42, segs=24, axis=y, at=(0.0000,0.0000,-0.0000)) | add(cyl(0.04, 0.42, segs=24, axis=y, at=(0.5120,0.0000,-0.9531))) | smooth(angle=50) | mat("cromado", color=(0.8,0.81,0.83), metallic=1, roughness=0.16)
+_juntas = cyl(0.065, 0.1, segs=24, axis=y, at=(0.0000,0.1450,-0.0000)) | add(cyl(0.065, 0.1, segs=24, axis=y, at=(0.0000,-0.1450,-0.0000))) | add(cyl(0.065, 0.1, segs=24, axis=y, at=(0.5120,0.1450,-0.9531))) | add(cyl(0.065, 0.1, segs=24, axis=y, at=(0.5120,-0.1450,-0.9531))) | smooth(angle=50) | mat("grafite", color=(0.1,0.105,0.12), metallic=0.8, roughness=0.45)
+perna_coxa = _barras | add(_eixos) | add(_juntas)
