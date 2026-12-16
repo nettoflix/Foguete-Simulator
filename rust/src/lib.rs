@@ -3,7 +3,8 @@ use std::f32::consts::TAU;          // uma volta completa, em radianos
 
 // mundo
 const GRAVIDADE: f32 = 9.81;        // m/s²
-const ALTURA_DO_CHAO: f32 = 0.2;    // topo do alvo (m)
+const ALTURA_DO_ALVO: f32 = 0.2;    // m
+const RAIO_DO_ALVO: f32 = 8.0;      // m, fora dele é grama, na altura 0
 const ATRITO: f32 = 0.5;            // sem unidade
 
 // começo da queda
@@ -22,7 +23,10 @@ const ALTURA_DOS_PES: f32 = -1.5;   // medida da base (m)
 const MOLA: f32 = 40_000.0;         // N/m
 const AMORTECEDOR: f32 = 4_000.0;   // N·s/m
 const CURSO: f32 = 0.3;             // quanto a perna pode encolher (m)
-const BATENTE: f32 = 1_000_000.0;   // N/m, depois do fim do curso ela bate seco
+
+// corpo (valores de cada ponto)
+const MOLA_CORPO: f32 = 1_000_000.0;      // N/m, o corpo é duro
+const AMORTECEDOR_CORPO: f32 = 20_000.0;  // N·s/m
 
 const PASSOS: i32 = 20;             // contas de física por quadro
 
@@ -80,13 +84,18 @@ impl Foguete {
         let mut torque = Vector3::ZERO;
         for i in 0..NUMERO_DE_PES {
             let pe = posicao + rotacao * posicao_do_pe(i);
-            let braco = pe - centro;
-            let velocidade_do_pe = self.velocidade + self.giro.cross(braco);
-            let afundou = (ALTURA_DO_CHAO - pe.y).max(0.0);
+            let afundou = (altura_do_chao(pe) - pe.y).max(0.0);
             self.encolhido[i as usize] = afundou.min(CURSO);
-            let empurrao = forca_do_chao(afundou, velocidade_do_pe);
-            forca += empurrao;
-            torque += braco.cross(empurrao);
+
+            let (f, t) = self.contato(pe, centro, MOLA, AMORTECEDOR);
+            forca += f;
+            torque += t;
+        }
+        for ponto in pontos_do_corpo() {
+            let ponto = posicao + rotacao * ponto;
+            let (f, t) = self.contato(ponto, centro, MOLA_CORPO, AMORTECEDOR_CORPO);
+            forca += f;
+            torque += t;
         }
 
         // 2. a força muda a velocidade, e a velocidade muda a posição
@@ -97,9 +106,40 @@ impl Foguete {
         self.giro += torque / INERCIA * dt;
         let nova_rotacao = girar(rotacao, self.giro * dt);
 
-        // 4. grava no nó do Godot
+        // 4. trava: nenhum pé passa do fim do curso
+        let mut nova_posicao = centro - nova_rotacao * CENTRO_DE_MASSA;
+        let mut passou = 0.0;
+        for i in 0..NUMERO_DE_PES {
+            let pe = nova_posicao + nova_rotacao * posicao_do_pe(i);
+            let limite = altura_do_chao(pe) - CURSO;
+            passou = f32::max(passou, limite - pe.y);
+        }
+        if passou > 0.0 {
+            nova_posicao.y += passou;                       // levanta o foguete de volta
+            self.velocidade.y = self.velocidade.y.max(0.0); // e para de descer
+        }
+
+        // 5. grava no nó do Godot
         self.base_mut().set_basis(nova_rotacao);
-        self.base_mut().set_position(centro - nova_rotacao * CENTRO_DE_MASSA);
+        self.base_mut().set_position(nova_posicao);
+    }
+
+    // força e torque que o chão faz num ponto do foguete
+    fn contato(&self, ponto: Vector3, centro: Vector3, mola: f32, amortecedor: f32) -> (Vector3, Vector3) {
+        let afundou = altura_do_chao(ponto) - ponto.y;
+        if afundou <= 0.0 {
+            return (Vector3::ZERO, Vector3::ZERO);   // esse ponto está no ar
+        }
+        let braco = ponto - centro;
+        let velocidade = self.velocidade + self.giro.cross(braco);
+        let para_cima = (mola * afundou - amortecedor * velocidade.y).max(0.0);
+
+        // o atrito puxa contra o escorregão
+        let escorregao = Vector3::new(velocidade.x, 0.0, velocidade.z);
+        let atrito = -escorregao / (escorregao.length() + 0.1) * ATRITO * para_cima;
+
+        let forca = Vector3::UP * para_cima + atrito;
+        (forca, braco.cross(forca))
     }
 }
 
@@ -113,21 +153,27 @@ fn posicao_do_pe(i: i32) -> Vector3 {
     )
 }
 
-fn forca_do_chao(afundou: f32, velocidade: Vector3) -> Vector3 {
-    if afundou <= 0.0 {
-        return Vector3::ZERO;       // esse pé está no ar
+// pontos do corpo que podem bater no chão, medidos da base (m)
+fn pontos_do_corpo() -> Vec<Vector3> {
+    let mut pontos = vec![Vector3::new(0.0, 9.1, 0.0)];    // ponta do bico
+    let aneis = [(-0.9, 0.48), (0.3, 1.0), (6.2, 0.7)];     // (altura, raio): bocal, base e começo do bico
+    for (altura, raio) in aneis {
+        for k in 0..8 {
+            let angulo = TAU * k as f32 / 8.0;
+            pontos.push(Vector3::new(raio * angulo.cos(), altura, raio * angulo.sin()));
+        }
     }
-    let mut para_cima = MOLA * afundou - AMORTECEDOR * velocidade.y;
-    if afundou > CURSO {
-        para_cima += BATENTE * (afundou - CURSO);   // chegou no fim: bate seco
+    pontos
+}
+
+// altura do chão embaixo de um ponto (m): o alvo é um degrau em cima da grama
+fn altura_do_chao(ponto: Vector3) -> f32 {
+    let distancia_do_centro = Vector2::new(ponto.x, ponto.z).length();
+    if distancia_do_centro < RAIO_DO_ALVO {
+        ALTURA_DO_ALVO
+    } else {
+        0.0
     }
-    let para_cima = para_cima.max(0.0);             // o chão empurra, mas nunca puxa
-
-    // o atrito puxa contra o escorregão
-    let escorregao = Vector3::new(velocidade.x, 0.0, velocidade.z);
-    let atrito = -escorregao / (escorregao.length() + 0.1) * ATRITO * para_cima;
-
-    Vector3::UP * para_cima + atrito
 }
 
 // gira um pouquinho: a direção do vetor é o eixo, o tamanho é o ângulo (rad)
