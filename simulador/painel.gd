@@ -116,7 +116,7 @@ func _process(_delta):
 	for i in 5:
 		var lado := foguete.get_node("lado%d" % (i + 1))
 		mover_barbatana(lado, i)
-		mover_perna(lado)
+		mover_perna(lado, i)
 	mostrar_leitura()
 
 func mover_motor():
@@ -140,7 +140,7 @@ const T_COXA := 1.0819               # tamanho da coxa (m)
 const T_BOLA := 1.88                 # da dobradiça de cima até a ponta da escora (m)
 const GIRO_MAXIMO := 150.0           # giro da coxa para recolher (graus)
 
-func mover_perna(lado: Node):
+func mover_perna(lado: Node, i: int):
 	var aberta := (PE - COXA).angle()
 	var bola := COXA + Vector2.from_angle(aberta) * T_BOLA
 	var t_escora := ESCORA.distance_to(bola)
@@ -159,6 +159,11 @@ func mover_perna(lado: Node):
 		var peca := lado.get_node(nome)
 		peca.position = Vector3(joelho.x, joelho.y, 0)
 		peca.rotation.z = (ponta - joelho).angle() - aberta
+	# o peso encolhe a perna: o pé sobe por dentro da canela
+	var subiu: float = foguete.encolhido(i)
+	var eixo := (ponta - joelho).normalized()
+	var desliza := eixo * subiu / eixo.y        # anda na linha da canela até subir isso
+	lado.get_node("perna_pe").position += Vector3(desliza.x, desliza.y, 0)
 
 func mostrar_leitura():
 	var p := foguete.global_position
