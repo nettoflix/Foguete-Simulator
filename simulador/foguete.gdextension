@@ -6,3 +6,5 @@ reloadable = true
 [libraries]
 windows.debug.x86_64 = "res://../rust/target/debug/foguete.dll"
 windows.release.x86_64 = "res://../rust/target/release/foguete.dll"
+linux.debug.x86_64 = "res://../rust/target/debug/libfoguete.so"
+linux.release.x86_64 = "res://../rust/target/release/libfoguete.so"
