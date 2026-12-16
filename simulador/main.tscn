@@ -1,3 +1,82 @@
 [gd_scene format=3 uid="uid://puvk2cqec20r"]
 
-[node name="Foguete" type="Foguete" unique_id=1350001095]
+[ext_resource type="Texture2D" uid="uid://dixr8lfxwd0eq" path="res://Grass001_1K-JPG_Color.jpg" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://echhv2at1orc" path="res://camera_3d.gd" id="2_0xm2m"]
+[ext_resource type="PackedScene" path="res://foguete.tscn" id="3_foguete"]
+[ext_resource type="Script" uid="uid://b0cod408o8lol" path="res://painel.gd" id="4_1bvp3"]
+[ext_resource type="Script" uid="uid://y3kqdu4b3f1m" path="res://efeitos.gd" id="5_efeitos"]
+[ext_resource type="Script" uid="uid://ckjrnslmbxpis" path="res://canvas_layer.gd" id="6_7mycd"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ig7tw"]
+albedo_texture = ExtResource("1_ig7tw")
+uv1_scale = Vector3(500, 500, 500)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_w0f8u"]
+material = SubResource("StandardMaterial3D_ig7tw")
+size = Vector2(2000, 2000)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
+albedo_color = Color(0.22745098, 0.22745098, 0.22745098, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+material = SubResource("StandardMaterial3D_base")
+top_radius = 8.0
+bottom_radius = 8.0
+height = 0.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_meio"]
+albedo_color = Color(0.9098039, 0.9098039, 0.9098039, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_meio"]
+material = SubResource("StandardMaterial3D_meio")
+top_radius = 5.0
+bottom_radius = 5.0
+height = 0.151
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1bvp3"]
+albedo_color = Color(1, 0, 0.030236244, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0xm2m"]
+material = SubResource("StandardMaterial3D_1bvp3")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.151
+
+[node name="mundo" type="Node3D" unique_id=2091600276]
+
+[node name="chao" type="MeshInstance3D" parent="." unique_id=1668267523]
+mesh = SubResource("PlaneMesh_w0f8u")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1261761423]
+transform = Transform3D(0.9961947, -0.061628412, 0.061628412, 0, 0.70710677, 0.70710677, -0.08715574, -0.70441604, 0.70441604, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=331081538 node_paths=PackedStringArray("foguete")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 20)
+script = ExtResource("2_0xm2m")
+foguete = NodePath("../foguete")
+
+[node name="alvo" type="Node3D" parent="." unique_id=1964129983]
+
+[node name="base" type="MeshInstance3D" parent="alvo" unique_id=835682930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("CylinderMesh_base")
+
+[node name="meio" type="MeshInstance3D" parent="alvo" unique_id=1259038887]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("CylinderMesh_meio")
+
+[node name="centro" type="MeshInstance3D" parent="alvo" unique_id=1942059951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("CylinderMesh_0xm2m")
+
+[node name="foguete" parent="." unique_id=2050709613 instance=ExtResource("3_foguete")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="painel" type="CanvasLayer" parent="." unique_id=1784309571]
+script = ExtResource("4_1bvp3")
+
+[node name="efeitos" type="Node" parent="." unique_id=569843870]
+script = ExtResource("5_efeitos")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=624142798]
+script = ExtResource("6_7mycd")

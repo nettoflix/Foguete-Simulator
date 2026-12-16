@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modelos/corpo.glb" id="1_corpo"]
+[ext_resource type="PackedScene" path="res://modelos/motor.glb" id="2_motor"]
+[ext_resource type="PackedScene" path="res://lado.tscn" id="3_lado"]
+
+[node name="foguete" type="Foguete"]
+
+[node name="corpo" parent="." instance=ExtResource("1_corpo")]
+
+[node name="motor" parent="." instance=ExtResource("2_motor")]
+
+[node name="lado1" parent="." instance=ExtResource("3_lado")]
+
+[node name="lado2" parent="." instance=ExtResource("3_lado")]
+transform = Transform3D(0.30901699, 0, 0.95105652, 0, 1, 0, -0.95105652, 0, 0.30901699, 0, 0, 0)
+
+[node name="lado3" parent="." instance=ExtResource("3_lado")]
+transform = Transform3D(-0.80901699, 0, 0.58778525, 0, 1, 0, -0.58778525, 0, -0.80901699, 0, 0, 0)
+
+[node name="lado4" parent="." instance=ExtResource("3_lado")]
+transform = Transform3D(-0.80901699, 0, -0.58778525, 0, 1, 0, 0.58778525, 0, -0.80901699, 0, 0, 0)
+
+[node name="lado5" parent="." instance=ExtResource("3_lado")]
+transform = Transform3D(0.30901699, 0, -0.95105652, 0, 1, 0, 0.95105652, 0, 0.30901699, 0, 0, 0)

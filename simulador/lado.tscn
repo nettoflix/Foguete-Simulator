@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modelos/perna_coxa.glb" id="1_perna_coxa"]
+[ext_resource type="PackedScene" path="res://modelos/perna_canela.glb" id="2_perna_canela"]
+[ext_resource type="PackedScene" path="res://modelos/perna_pe.glb" id="3_perna_pe"]
+[ext_resource type="PackedScene" path="res://modelos/escora.glb" id="4_escora"]
+[ext_resource type="PackedScene" path="res://modelos/barbatana.glb" id="5_barbatana"]
+
+[node name="lado" type="Node3D"]
+
+[node name="perna_coxa" parent="." instance=ExtResource("1_perna_coxa")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1, 0)
+
+[node name="perna_canela" parent="." instance=ExtResource("2_perna_canela")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.412, 0.047, 0)
+
+[node name="perna_pe" parent="." instance=ExtResource("3_perna_pe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.412, 0.047, 0)
+
+[node name="escora" parent="." instance=ExtResource("4_escora")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.97, 0.15, 0)
+
+[node name="barbatana" parent="." instance=ExtResource("5_barbatana")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 4.85, 0)
