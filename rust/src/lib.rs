@@ -9,7 +9,7 @@ const ATRITO: f32 = 0.5;            // sem unidade
 
 // começo da queda
 const ALTURA_INICIAL: f32 = 10.0;    // m
-const INCLINACAO_INICIAL: f32 = 0.0; // graus
+const INCLINACAO_INICIAL: f32 = 5.0; // graus
 
 // foguete
 const MASSA: f32 = 1800.0;          // kg
@@ -23,6 +23,7 @@ const ALTURA_DOS_PES: f32 = -1.5;   // medida da base (m)
 const MOLA: f32 = 40_000.0;         // N/m
 const AMORTECEDOR: f32 = 4_000.0;   // N·s/m
 const CURSO: f32 = 0.3;             // quanto a perna pode encolher (m)
+const VELOCIDADE_QUE_QUEBRA: f32 = 2.0; // m/s, se bater no fim do curso mais rápido que isso, quebra
 
 // corpo (valores de cada ponto)
 const MOLA_CORPO: f32 = 1_000_000.0;      // N/m, o corpo é duro
@@ -39,9 +40,11 @@ unsafe impl ExtensionLibrary for ExtensaoFoguete {}
 #[class(init, base=Node3D)]
 struct Foguete {
     base: Base<Node3D>,
+    #[var]
     velocidade: Vector3,            // m/s
     giro: Vector3,                  // velocidade de giro (rad/s)
     encolhido: [f32; NUMERO_DE_PES as usize],   // quanto cada perna encolheu (m)
+    quebrada: [bool; NUMERO_DE_PES as usize],   // true = essa perna quebrou
 }
 
 #[godot_api]
@@ -73,6 +76,12 @@ impl Foguete {
         self.encolhido[pe as usize]
     }
 
+    // o painel chama esta função para esconder a perna quebrada
+    #[func]
+    fn quebrada(&self, pe: i32) -> bool {
+        self.quebrada[pe as usize]
+    }
+
     // avança a física um pedacinho de tempo
     fn passo(&mut self, dt: f32) {
         let posicao = self.base().get_position();
@@ -83,6 +92,9 @@ impl Foguete {
         let mut forca = Vector3::DOWN * MASSA * GRAVIDADE;
         let mut torque = Vector3::ZERO;
         for i in 0..NUMERO_DE_PES {
+            if self.quebrada[i as usize] {
+                continue;                   // perna quebrada não segura nada
+            }
             let pe = posicao + rotacao * posicao_do_pe(i);
             let afundou = (altura_do_chao(pe) - pe.y).max(0.0);
             self.encolhido[i as usize] = afundou.min(CURSO);
@@ -110,8 +122,23 @@ impl Foguete {
         let mut nova_posicao = centro - nova_rotacao * CENTRO_DE_MASSA;
         let mut passou = 0.0;
         for i in 0..NUMERO_DE_PES {
+            if self.quebrada[i as usize] {
+                continue;
+            }
             let pe = nova_posicao + nova_rotacao * posicao_do_pe(i);
             let limite = altura_do_chao(pe) - CURSO;
+            if pe.y >= limite {
+                continue;                   // esse pé está dentro do curso
+            }
+
+            // bateu no fim do curso: rápido demais, quebra
+            let velocidade_do_pe = self.velocidade + self.giro.cross(pe - centro);
+            let batida = -velocidade_do_pe.y;
+            if batida > VELOCIDADE_QUE_QUEBRA {
+                self.quebrada[i as usize] = true;
+                godot_print!("A perna {} quebrou, batendo a {:.1} m/s", i + 1, batida);
+                continue;
+            }
             passou = f32::max(passou, limite - pe.y);
         }
         if passou > 0.0 {

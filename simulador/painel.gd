@@ -141,6 +141,10 @@ const T_BOLA := 1.88                 # da dobradiça de cima até a ponta da esc
 const GIRO_MAXIMO := 150.0           # giro da coxa para recolher (graus)
 
 func mover_perna(lado: Node, i: int):
+	# perna quebrada some
+	var inteira: bool = not foguete.quebrada(i)
+	for nome in ["perna_coxa", "perna_canela", "perna_pe", "escora"]:
+		lado.get_node(nome).visible = inteira
 	var aberta := (PE - COXA).angle()
 	var bola := COXA + Vector2.from_angle(aberta) * T_BOLA
 	var t_escora := ESCORA.distance_to(bola)

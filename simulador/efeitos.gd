@@ -6,8 +6,10 @@ var fogo: CPUParticles3D
 var luz := OmniLight3D.new()
 var jatos_mais := []                 # bocais que soltam gás com RCS = +1
 var jatos_menos := []                # bocais que soltam gás com RCS = -1
+var soltas := [false, false, false, false, false]   # pernas que já viraram destroço
 
 func _ready():
+	criar_chao()
 	criar_fogo(painel.foguete.get_node("motor"))
 	for i in 4:                      # 4 blocos em volta do bico, com 2 bocais cada
 		var volta := TAU * i / 4.0
@@ -28,6 +30,45 @@ func _process(_delta):
 		jato.emitting = painel.comandos["rcs"] > 0.0
 	for jato in jatos_menos:
 		jato.emitting = painel.comandos["rcs"] < 0.0
+	for i in 5:
+		if painel.foguete.quebrada(i) and not soltas[i]:
+			soltas[i] = true
+			soltar_perna(i)
+
+# O chão do Godot, só para os destroços baterem (o foguete usa o chão do Rust)
+func criar_chao():
+	var chao := StaticBody3D.new()
+	var grama := CollisionShape3D.new()
+	grama.shape = WorldBoundaryShape3D.new()     # um plano sem fim, na altura 0
+	chao.add_child(grama)
+	var alvo := CollisionShape3D.new()
+	var disco := CylinderShape3D.new()
+	disco.radius = 8.0
+	disco.height = 0.2
+	alvo.shape = disco
+	alvo.position.y = 0.1
+	chao.add_child(alvo)
+	add_child(chao)
+
+# Cada peça da perna quebrada vira um objeto solto, que cai e rola sozinho
+func soltar_perna(i: int):
+	var lado: Node3D = painel.foguete.get_node("lado%d" % (i + 1))
+	for nome in ["perna_coxa", "perna_canela", "perna_pe", "escora"]:
+		var peca: Node3D = lado.get_node(nome)
+		var malha: MeshInstance3D = peca.get_child(0)
+		var forma := CollisionShape3D.new()
+		forma.shape = malha.mesh.create_convex_shape()   # casca em volta do desenho
+		forma.transform = malha.transform
+		var copia: Node3D = peca.duplicate()
+		copia.transform = Transform3D.IDENTITY
+		copia.visible = true
+		var pedaco := RigidBody3D.new()
+		pedaco.mass = 20.0                       # kg
+		pedaco.add_child(forma)
+		pedaco.add_child(copia)
+		add_child(pedaco)
+		pedaco.global_transform = peca.global_transform
+		pedaco.linear_velocity = painel.foguete.velocidade
 
 func criar_fogo(motor: Node3D):
 	fogo = criar_particulas(0.9, true)
